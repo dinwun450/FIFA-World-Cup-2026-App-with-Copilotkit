@@ -67,7 +67,28 @@ def generate_a2ui(runtime: ToolRuntime[Any]) -> str:
         f"[A2UI-DEBUG]   context entries: {len(context_entries)}, context_text_len: {len(context_text)}"
     )
 
-    prompt = context_text
+    prompt = f"""
+{context_text}
+
+World Cup UI guidance:
+- When match or team data includes team.logo, team.primaryColor, or
+  team.alternateColor, use those values visibly.
+- Prefer TeamCard components for team summaries, matchup views, scoreboards,
+  and team comparison dashboards.
+- For TeamCard, DashboardCard, Metric, Badge, and Title props, use literal
+  values copied from the fetched ESPN data. Do not pass objects like
+  {{"path": "matches[0].teams[0].name"}} for team names, logos, colors, scores,
+  titles, or status text.
+- Use path bindings only for structural list repetition through Row/Column
+  children when you are deliberately templating over the data model.
+- Use one top-level Title for the surface. Do not wrap every TeamCard in its
+  own repeated title card unless the title is a real match heading.
+- For completed matches, render each match as one DashboardCard titled with the
+  matchup and final status, then put both teams inside that card.
+- Use primaryColor values for TeamCard accents and chart colors when possible.
+- If a logo is unavailable, still pass abbreviation and primaryColor so the
+  TeamCard can render a colored fallback mark.
+"""
 
     model = ChatOpenAI(model="gpt-4.1")
     model_with_tool = model.bind_tools(

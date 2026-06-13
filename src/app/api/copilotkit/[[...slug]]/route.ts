@@ -16,10 +16,15 @@ const defaultAgent = new LangGraphAgent({
   langsmithApiKey: process.env.LANGSMITH_API_KEY || "",
 });
 
+const intelligenceEnabled =
+  (process.env.COPILOTKIT_ENABLE_INTELLIGENCE === "true" ||
+    process.env.NEXT_PUBLIC_COPILOTKIT_THREADS_ENABLED === "true") &&
+  Boolean(process.env.COPILOTKIT_LICENSE_TOKEN);
+
 const runtime = new CopilotRuntime({
   agents: { default: defaultAgent },
   // --- copilotkit:intelligence (remove this block to opt out) ---
-  ...(process.env.COPILOTKIT_LICENSE_TOKEN
+  ...(intelligenceEnabled
     ? {
         intelligence: new CopilotKitIntelligence({
           apiKey: process.env.INTELLIGENCE_API_KEY ?? "",

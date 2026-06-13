@@ -43,6 +43,30 @@ const c = {
   btnDoneBg: "color-mix(in srgb, #22c55e 10%, var(--card))",
 };
 
+function asText(value: unknown, fallback = ""): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (typeof value === "object" && "path" in value) return fallback;
+  return fallback;
+}
+
+function isPathBinding(value: unknown): value is { path: string } {
+  return Boolean(value && typeof value === "object" && "path" in value);
+}
+
+function asColor(value: unknown, fallback: string): string {
+  const text = asText(value);
+  return text.length > 0 ? text : fallback;
+}
+
+function asImageSrc(value: unknown): string | undefined {
+  const text = asText(value);
+  return text.length > 0 ? text : undefined;
+}
+
 function ActionButton({
   label,
   doneLabel,
@@ -123,7 +147,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
             letterSpacing: "-0.01em",
           }}
         >
-          {props.text}
+          {asText(props.text)}
         </Tag>
       );
     },
@@ -222,7 +246,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
       >
         <div>
           <div style={{ fontWeight: 600, fontSize: "0.9rem", color: c.cardFg }}>
-            {props.title}
+            {asText(props.title)}
           </div>
           {props.subtitle && (
             <div
@@ -232,7 +256,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                 marginTop: "2px",
               }}
             >
-              {props.subtitle}
+              {asText(props.subtitle)}
             </div>
           )}
         </div>
@@ -262,7 +286,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
               letterSpacing: "0.05em",
             }}
           >
-            {props.label}
+            {asText(props.label)}
           </span>
           <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
             <span
@@ -273,7 +297,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                 letterSpacing: "-0.02em",
               }}
             >
-              {props.value}
+              {asText(props.value)}
             </span>
             {props.trend && props.trendValue && (
               <span
@@ -283,10 +307,145 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                   color: trendColors[props.trend] ?? c.muted,
                 }}
               >
-                {trendIcons[props.trend]} {props.trendValue}
+                {trendIcons[props.trend]} {asText(props.trendValue)}
               </span>
             )}
           </div>
+        </div>
+      );
+    },
+
+    TeamCard: ({ props: rawProps }) => {
+      const props = rawProps as Record<string, any>;
+      const hasUnresolvedBinding =
+        isPathBinding(props.name) ||
+        isPathBinding(props.logo) ||
+        isPathBinding(props.primaryColor);
+      const primaryColor = hasUnresolvedBinding
+        ? "#64748b"
+        : asColor(props.primaryColor, "#059669");
+      const teamName = hasUnresolvedBinding
+        ? "Unresolved team data"
+        : asText(props.name, "Team");
+      const abbreviation = hasUnresolvedBinding
+        ? "?"
+        : asText(props.abbreviation, teamName.slice(0, 3));
+      const logo = asImageSrc(props.logo);
+
+      return (
+        <div
+          style={{
+            position: "relative",
+            overflow: "hidden",
+            border: `1px solid ${c.border}`,
+            borderRadius: "14px",
+            background: c.card,
+            color: c.cardFg,
+            minWidth: 220,
+            padding: "16px",
+            boxShadow: c.shadow,
+          }}
+        >
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: "0 0 auto 0",
+              height: "5px",
+              background: primaryColor,
+            }}
+          />
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              right: -28,
+              top: -28,
+              width: 96,
+              height: 96,
+              borderRadius: "999px",
+              background: primaryColor,
+              opacity: 0.1,
+            }}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {logo ? (
+              <img
+                src={logo}
+                alt=""
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: "999px",
+                  objectFit: "contain",
+                  background: "#fff",
+                  border: `1px solid ${c.border}`,
+                  padding: 4,
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: "999px",
+                  display: "grid",
+                  placeItems: "center",
+                  background: primaryColor,
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: "0.8rem",
+                }}
+              >
+                {abbreviation}
+              </div>
+            )}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontSize: "1rem",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {teamName}
+              </div>
+              <div style={{ color: c.muted, fontSize: "0.75rem" }}>
+                {hasUnresolvedBinding
+                  ? "A2UI used a path placeholder"
+                  : asText(props.status, abbreviation)}
+              </div>
+            </div>
+            {props.score !== undefined && props.score !== null && (
+              <div
+                style={{
+                  fontWeight: 800,
+                  fontSize: "1.6rem",
+                  lineHeight: 1,
+                  color: primaryColor,
+                }}
+              >
+                {String(props.score)}
+              </div>
+            )}
+          </div>
+          {(props.record || props.statLine) && (
+            <div
+              style={{
+                marginTop: 12,
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+                color: c.muted,
+                fontSize: "0.78rem",
+              }}
+            >
+              {props.record && <span>{String(props.record)}</span>}
+              {props.statLine && <span>{String(props.statLine)}</span>}
+            </div>
+          )}
         </div>
       );
     },
@@ -301,12 +460,16 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
         "#6366f1",
       ];
       const data = props.data ?? [];
+      const safeData = data.map((entry: any) => ({
+        ...entry,
+        label: asText(entry.label),
+      }));
       return (
         <div style={{ width: "100%", height: 200 }}>
           <ResponsiveContainer>
             <RechartsPie>
               <Pie
-                data={data}
+                data={safeData}
                 dataKey="value"
                 nameKey="label"
                 cx="50%"
@@ -315,7 +478,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                 outerRadius={80}
                 paddingAngle={2}
               >
-                {data.map((entry: any, i: number) => (
+                {safeData.map((entry: any, i: number) => (
                   <Cell
                     key={i}
                     fill={entry.color ?? COLORS[i % COLORS.length]}
@@ -331,10 +494,14 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
 
     BarChart: ({ props }) => {
       const data = props.data ?? [];
+      const safeData = data.map((entry: any) => ({
+        ...entry,
+        label: asText(entry.label),
+      }));
       return (
         <div style={{ width: "100%", height: 200 }}>
           <ResponsiveContainer>
-            <RechartsBar data={data}>
+            <RechartsBar data={safeData}>
               <CartesianGrid strokeDasharray="3 3" stroke={c.divider} />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: c.muted }} />
               <YAxis tick={{ fontSize: 11, fill: c.muted }} />
@@ -371,7 +538,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
             color: v.color,
           }}
         >
-          {props.text}
+          {asText(props.text)}
         </span>
       );
     },
@@ -404,7 +571,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                       letterSpacing: "0.05em",
                     }}
                   >
-                    {col.label}
+                      {asText(col.label)}
                   </th>
                 ))}
               </tr>
@@ -444,8 +611,13 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
         Delayed: "#eab308",
         Cancelled: "#ef4444",
       };
-      const dotColor =
-        props.statusColor ?? statusColors[props.status] ?? "#22c55e";
+      const airline = asText(props.airline);
+      const airlineLogo = asImageSrc(props.airlineLogo);
+      const status = asText(props.status);
+      const dotColor = asColor(
+        props.statusColor,
+        statusColors[status] ?? "#22c55e",
+      );
 
       return (
         <div
@@ -473,22 +645,24 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <img
-                src={props.airlineLogo}
-                alt={props.airline}
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  objectFit: "contain",
-                }}
-              />
+              {airlineLogo && (
+                <img
+                  src={airlineLogo}
+                  alt=""
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    objectFit: "contain",
+                  }}
+                />
+              )}
               <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>
-                {props.airline}
+                {airline}
               </span>
             </div>
             <span style={{ fontWeight: 700, fontSize: "1.15rem" }}>
-              {props.price}
+              {asText(props.price)}
             </span>
           </div>
 
@@ -501,8 +675,8 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
               color: c.muted,
             }}
           >
-            <span>{props.flightNumber}</span>
-            <span>{props.date}</span>
+            <span>{asText(props.flightNumber)}</span>
+            <span>{asText(props.date)}</span>
           </div>
 
           <hr
@@ -522,13 +696,13 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
             }}
           >
             <span style={{ fontWeight: 700, fontSize: "1.1rem" }}>
-              {props.departureTime}
+              {asText(props.departureTime)}
             </span>
             <span style={{ fontSize: "0.75rem", color: c.muted }}>
-              {props.duration}
+              {asText(props.duration)}
             </span>
             <span style={{ fontWeight: 700, fontSize: "1.1rem" }}>
-              {props.arrivalTime}
+              {asText(props.arrivalTime)}
             </span>
           </div>
 
@@ -542,9 +716,9 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
               fontWeight: 600,
             }}
           >
-            <span>{props.origin}</span>
+            <span>{asText(props.origin)}</span>
             <span style={{ color: c.muted }}>→</span>
-            <span>{props.destination}</span>
+            <span>{asText(props.destination)}</span>
           </div>
 
           <div
@@ -575,7 +749,7 @@ const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefini
                 }}
               />
               <span style={{ fontSize: "0.8rem", color: c.muted }}>
-                {props.status}
+                {status}
               </span>
             </div>
 

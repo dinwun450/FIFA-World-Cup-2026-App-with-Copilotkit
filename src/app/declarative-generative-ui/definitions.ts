@@ -22,7 +22,7 @@ export const demonstrationCatalogDefinitions = {
   Title: {
     description: "A heading. Use for section titles and page headers.",
     props: z.object({
-      text: z.string(),
+      text: DynString,
       level: z.string().optional(),
     }),
   },
@@ -61,10 +61,10 @@ export const demonstrationCatalogDefinitions = {
 
   DashboardCard: {
     description:
-      "A card container with title and optional subtitle. Has a 'child' slot for content (chart, metrics, etc). Use 'child' with a single component ID.",
+      "A card container with title and optional subtitle. Has a 'child' slot for content (chart, metrics, etc). Use 'child' with a single component ID. For FIFA match cards, use one meaningful title per match, not repeated generic titles.",
     props: z.object({
-      title: z.string(),
-      subtitle: z.string().optional(),
+      title: DynString,
+      subtitle: DynString.optional(),
       child: z.string().optional(),
     }),
   },
@@ -73,10 +73,25 @@ export const demonstrationCatalogDefinitions = {
     description:
       "A key metric display with label, value, and optional trend indicator. Great for KPIs and stats.",
     props: z.object({
-      label: z.string(),
-      value: z.string(),
+      label: DynString,
+      value: DynString,
       trend: z.enum(["up", "down", "neutral"]).optional(),
-      trendValue: z.string().optional(),
+      trendValue: DynString.optional(),
+    }),
+  },
+
+  TeamCard: {
+    description:
+      "A soccer team card with team logo, primary color accent, score, and a short stat line. Use this for FIFA World Cup teams whenever logo or color data is available. Prefer literal ESPN values for name, logo, primaryColor, score, and status instead of path objects.",
+    props: z.object({
+      name: DynString,
+      abbreviation: DynString.optional(),
+      logo: DynString.optional(),
+      primaryColor: DynString.optional(),
+      score: DynString.optional(),
+      record: DynString.optional(),
+      statLine: DynString.optional(),
+      status: DynString.optional(),
     }),
   },
 
@@ -86,7 +101,7 @@ export const demonstrationCatalogDefinitions = {
     props: z.object({
       data: z.array(
         z.object({
-          label: z.string(),
+          label: DynString,
           value: z.number(),
           color: z.string().optional(),
         }),
@@ -99,7 +114,7 @@ export const demonstrationCatalogDefinitions = {
     description:
       "A bar chart. Provide data as array of {label, value} objects.",
     props: z.object({
-      data: z.array(z.object({ label: z.string(), value: z.number() })),
+      data: z.array(z.object({ label: DynString, value: z.number() })),
       color: z.string().optional(),
     }),
   },
@@ -108,7 +123,7 @@ export const demonstrationCatalogDefinitions = {
     description:
       "A small status badge/tag. Use for labels, statuses, categories.",
     props: z.object({
-      text: z.string(),
+      text: DynString,
       variant: z
         .enum(["success", "warning", "error", "info", "neutral"])
         .optional(),
@@ -118,7 +133,7 @@ export const demonstrationCatalogDefinitions = {
   DataTable: {
     description: "A data table with columns and rows.",
     props: z.object({
-      columns: z.array(z.object({ key: z.string(), label: z.string() })),
+      columns: z.array(z.object({ key: z.string(), label: DynString })),
       rows: z.array(z.record(z.any())),
     }),
   },
